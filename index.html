@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Attendee Moderation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary-blue': '#0f172a',
+                        'accent-blue': '#3b82f6',
+                        'success-green': '#10b981',
+                        'warning-yellow': '#f59e0b',
+                        'danger-red': '#ef4444',
+                    }
+                },
+                animation: {
+                    'fade-in': 'fadeIn 0.3s ease-in-out',
+                }
+            },
+            keyframes: {
+                fadeIn: {
+                    '0%': { opacity: '0', transform: 'translateY(10px)' },
+                    '100%': { opacity: '1', transform: 'translateY(0)' }
+                }
+            }
+        }
+    </script>
+    <style>
+        .table-container {
+            max-height: 80vh;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+        .table th, .table td {
+            white-space: nowrap;
+        }
+        .action-dropdown {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%233b82f6' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            padding-right: 28px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .action-dropdown:hover {
+            border-color: #3b82f6;
+            background-color: #f0f9ff;
+        }
+        .action-dropdown:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .action-dropdown option {
+            background-color: white;
+            color: #1f2937;
+            padding: 8px;
+        }
+        .action-dropdown option:checked {
+            background: linear-gradient(#3b82f6, #3b82f6);
+            background-color: #3b82f6;
+            color: white;
+        }
+        .action-dropdown.approve {
+            background-color: #ecfdf5;
+            color: #059669;
+        }
+        .action-dropdown.reject {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+        .action-dropdown.pending {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        }
+        .shimmer {
+            animation: shimmer 2s infinite;
+            background-size: 200% 100%;
+        }
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 font-sans min-h-screen">
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- Header -->
+        <header class="mb-8 animate-fade-in">
+            <div class="gradient-header rounded-2xl p-8 shadow-2xl border border-blue-500/20">
+                <h1 class="text-4xl md:text-5xl font-black text-white mb-3">
+                    Event Attendee Selection
+                </h1>
+                <p class="text-lg text-blue-100">
+                    Review submissions and trigger the final code distribution process
+                </p>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="glass-effect p-8 rounded-2xl shadow-2xl mb-8 space-y-6 border border-slate-700/50 animate-fade-in">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                
+                <!-- LGA Select -->
+                <div class="col-span-1">
+                    <label for="lga-select" class="block text-sm font-semibold text-slate-200 mb-3">Select LGA for Review</label>
+                    <select id="lga-select" class="w-full px-4 py-3 bg-slate-800 border-2 border-slate-600 rounded-xl text-white font-medium focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-accent-blue transition duration-200 hover:border-slate-500">
+                        <option value="Khana">Khana</option>
+                        <option value="Gokana">Gokana</option>
+                        <option value="Tai">Tai</option>
+                        <option value="Eleme">Eleme</option>
+                    </select>
+                </div>
+
+                <!-- Download Button -->
+                <div>
+                    <button id="download-spreadsheet" class="w-full inline-flex justify-center items-center px-4 py-3 border-2 border-accent-blue text-sm font-bold rounded-xl shadow-lg text-accent-blue bg-slate-800/50 hover:bg-accent-blue/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-accent-blue transition duration-200 ease-in-out transform hover:scale-[1.02] active:scale-[0.98]">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Download
+                    </button>
+                </div>
+
+                <!-- Trigger Button -->
+                <div class="md:col-span-2">
+                    <button id="trigger-selection" class="w-full inline-flex justify-center items-center px-4 py-3 border-0 text-sm font-bold rounded-xl shadow-lg text-white bg-gradient-to-r from-success-green to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-success-green transition duration-200 ease-in-out transform hover:scale-[1.02] active:scale-[0.98]">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                        Trigger & Send Codes
+                    </button>
+                    <p class="text-xs mt-2 text-amber-300 font-semibold">
+                        ⚠️ Finalize all decisions before triggering
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Message Area -->
+        <div id="status-message" class="p-5 rounded-xl text-center font-semibold shadow-lg transition-all duration-300 hidden animate-fade-in border border-slate-700/50"></div>
+
+        <!-- Moderation Table -->
+        <div class="glass-effect rounded-2xl shadow-2xl overflow-hidden mt-8 border border-slate-700/50 animate-fade-in">
+            <div class="p-6 bg-gradient-to-r from-slate-800 to-slate-700 border-b border-slate-600">
+                <h3 class="text-2xl font-bold text-white">Applicants for: <span id="lga-display" class="text-accent-blue">Khana</span></h3>
+            </div>
+            <div class="table-container">
+                <table class="table min-w-full divide-y divide-slate-700">
+                    <thead class="bg-slate-800 sticky top-0">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Timestamp</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Full Name</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Email</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">LGA Origin</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Occupation</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider min-w-[250px]">Reason to Attend</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Mode</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">Status (K)</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider bg-accent-blue/20">ACTION (L)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="moderation-table-body" class="bg-slate-800 divide-y divide-slate-700">
+                        <!-- Data rows will be injected here -->
+                    </tbody>
+                </table>
+                <p id="empty-state" class="p-8 text-center text-slate-400 italic font-medium hidden">No pending submissions found for this LGA.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // Configuration
+        // ============================================
+        // IMPORTANT: Replace this with your new GAS deployment URL after redeployment
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz2gFxMI95Uzxzr-9bguXXwcjUSzRhLygh2azrO0jcrSWX_xjbJQbKFK_uJpOsx1TW_/exec';
+        const SPREADSHEET_ID = '1_zXzm6WSQUG3L-D5G235C9iKH90FlWdBViNI1WHoRoE'; 
+
+        const elements = {
+            select: document.getElementById('lga-select'),
+            display: document.getElementById('lga-display'),
+            tableBody: document.getElementById('moderation-table-body'),
+            triggerBtn: document.getElementById('trigger-selection'),
+            statusDiv: document.getElementById('status-message'),
+            emptyState: document.getElementById('empty-state'),
+            downloadBtn: document.getElementById('download-spreadsheet')
+        };
+
+        // ============================================
+        // Helper Functions
+        // ============================================
+
+        function updateStatus(message, type = 'info') {
+            const statusClass = {
+                info: 'bg-accent-blue/15 text-accent-blue border-accent-blue/30',
+                warning: 'bg-warning-yellow/15 text-amber-300 border-warning-yellow/30',
+                success: 'bg-success-green/15 text-emerald-300 border-success-green/30',
+                error: 'bg-danger-red/15 text-red-300 border-danger-red/30 font-bold',
+                loading: 'bg-slate-700 text-slate-200 animate-pulse border-slate-600'
+            };
+            
+            elements.statusDiv.className = `p-5 rounded-xl font-semibold shadow-lg transition-all duration-300 animate-fade-in border ${statusClass[type]}`;
+            elements.statusDiv.innerHTML = message;
+            elements.statusDiv.style.display = 'block';
+        }
+
+        function getDropdownClass(value) {
+            if (value === 'APPROVE') return 'approve';
+            if (value === 'REJECT') return 'reject';
+            return 'pending';
+        }
+
+        function renderTable(data) {
+            elements.tableBody.innerHTML = '';
+            elements.display.textContent = elements.select.value;
+
+            if (data.length === 0) {
+                elements.emptyState.classList.remove('hidden');
+                return;
+            }
+            elements.emptyState.classList.add('hidden');
+
+            data.forEach((item, index) => {
+                const row = elements.tableBody.insertRow();
+                row.className = 'hover:bg-slate-700/50 transition duration-150';
+                
+                // Store the row index (row number in the sheet) for backend updates
+                row.dataset.rowIndex = item.rowIndex; 
+
+                const cells = [
+                    item.timestamp,
+                    item.name,
+                    item.email,
+                    item.lga,
+                    item.occupation,
+                    item.reason,
+                    item.mode,
+                    item.status,
+                    item.approval
+                ];
+
+                cells.forEach((cellData, colIndex) => {
+                    const cell = row.insertCell();
+                    const baseClass = `px-6 py-4 text-sm text-slate-300 ${colIndex === 7 ? 'bg-slate-800/50' : ''} ${colIndex === 8 ? 'bg-accent-blue/10' : ''}`;
+                    const truncateClass = colIndex === 5 ? 'max-w-[250px] break-words' : 'truncate max-w-[150px]';
+                    cell.className = `${baseClass} ${truncateClass}`;
+
+                    if (colIndex === cells.length - 1) {
+                        // Column L: Dropdown for action (Approval status)
+                        const select = document.createElement('select');
+                        select.className = `action-dropdown w-full px-3 py-2 rounded-lg text-slate-800 text-sm ${getDropdownClass(cellData)}`;
+                        select.innerHTML = `
+                            <option value="" ${cellData === '' ? 'selected' : ''}>-- Select --</option>
+                            <option value="APPROVE" ${cellData === 'APPROVE' ? 'selected' : ''}>APPROVE</option>
+                            <option value="REJECT" ${cellData === 'REJECT' ? 'selected' : ''}>REJECT</option>
+                        `;
+                        
+                        select.addEventListener('change', async (e) => {
+                            const newStatus = e.target.value;
+                            select.className = `action-dropdown w-full px-3 py-2 rounded-lg text-slate-800 text-sm ${getDropdownClass(newStatus)}`;
+                            const lga = elements.select.value;
+                            const rowIndex = row.dataset.rowIndex;
+                            
+                            // Call the function to update the status in the backend
+                            await updateAttendeeStatus(lga, rowIndex, newStatus, item.name);
+                        });
+                        
+                        cell.appendChild(select);
+                    } else {
+                        cell.textContent = cellData;
+                    }
+                });
+            });
+        }
+
+        // ============================================
+        // Update Individual Attendee Status using POST
+        // ============================================
+        async function updateAttendeeStatus(lga, rowIndex, status, name) {
+            updateStatus(`Saving status for <strong>${name}</strong>...`, 'loading');
+            
+            try {
+                // Use URLSearchParams for form data (simple request)
+                const formData = new URLSearchParams();
+                formData.append('action', 'updateStatus');
+                formData.append('lga', lga);
+                formData.append('rowIndex', rowIndex);
+                formData.append('status', status);
+
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                    // Let browser set Content-Type automatically for form data
+                });
+
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const data = await response.json();
+
+                if (data.success) {
+                    updateStatus(`✅ Status for <strong>${name}</strong> (Row ${rowIndex}) updated to <strong>${status}</strong>.`, 'success');
+                } else {
+                    updateStatus(`❌ Failed to update <strong>${name}</strong>: ${data.message}.`, 'error');
+                }
+            } catch (error) {
+                console.error('Error updating status:', error);
+                updateStatus(`❌ Network error while updating <strong>${name}</strong>: ${error.message}`, 'error');
+            }
+        }
+
+        // ============================================
+        // Load LGA Data from Backend
+        // ============================================
+        async function loadLGAData(lga) {
+            try {
+                updateStatus(`📂 Loading applicants for <strong>${lga}</strong>...`, 'loading');
+                
+                // Use simpler URL without complex headers
+                const url = `${GAS_WEB_APP_URL}?action=fetchLGA&lga=${encodeURIComponent(lga)}`;
+                
+                const response = await fetch(url, { 
+                    method: 'GET',
+                    mode: 'cors'
+                    // Remove custom headers for simple requests
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateStatus(`Found <strong>${data.data.length}</strong> applications for <strong>${lga}</strong>.`, 'info');
+                    return data.data;
+                } else {
+                    console.error('Error loading LGA data:', data.message);
+                    updateStatus(`❌ Error: ${data.message}`, 'error');
+                    return [];
+                }
+            } catch (error) {
+                console.error('Error fetching LGA data:', error);
+                updateStatus(`⚠️ Could not load LGA data. Network Error: ${error.message}`, 'warning');
+                return [];
+            }
+        }
+
+        // ============================================
+        // Trigger Final Selection Process
+        // ============================================
+        async function handleTriggerSelection() {
+            updateStatus(`
+                <strong>⚠️ Pending Trigger!</strong> Running the final selection and code distribution process now...
+            `, 'loading');
+
+            elements.triggerBtn.disabled = true;
+            elements.triggerBtn.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Running Selection Process...';
+            
+            const url = `${GAS_WEB_APP_URL}?action=triggerFinalSelection`; 
+            
+            try {
+                const response = await fetch(url, { 
+                    method: 'GET',
+                    mode: 'cors'
+                    // Simple GET request
+                });
+
+                if (!response.ok) throw new Error('Failed to reach GAS endpoint.');
+
+                const data = await response.json();
+
+                if (data.success) {
+                    let resultHtml = `✅ <strong>Selection Success!</strong> ${data.message} <br>
+                                            <span class="font-normal">Results Summary:</span>`;
+
+                    let resultDetails = '<ul class="list-disc list-inside mt-2">';
+                    for (const lga in data.results) { 
+                        const res = data.results[lga];
+                        const errors = (res.errors && res.errors.length > 0) ? `<span class="text-red-400"> (Errors: ${res.errors.length})</span>` : '';
+                        resultDetails += `<li><strong>${lga}:</strong> Approved: ${res.approved || 0}, Skipped: ${res.skipped || 0}${errors}</li>`;
+                    }
+                    resultDetails += '</ul>';
+                    
+                    updateStatus(resultHtml + resultDetails, 'success');
+                    
+                } else {
+                    updateStatus(`❌ <strong>Selection Failed:</strong> ${data.message}. Error: ${data.error || 'N/A'}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`❌ <strong>Critical Failure:</strong> Could not complete the selection process. Network or Server Error. ${error.message}`, 'error');
+                console.error('Critical Fetch Error:', error);
+            } finally {
+                elements.triggerBtn.disabled = false;
+                elements.triggerBtn.innerHTML = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> Trigger & Send Codes';
+            }
+        }
+
+        // ============================================
+        // Download Spreadsheet
+        // ============================================
+        function handleDownloadSpreadsheet() {
+            updateStatus('📥 Opening Google Sheet...', 'info');
+            
+            const sheetUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit`;
+            setTimeout(() => {
+                window.open(sheetUrl, '_blank');
+                updateStatus('📊 Sheet opened in new tab', 'success');
+            }, 300);
+        }
+
+        // ============================================
+        // Event Handlers
+        // ============================================
+
+        async function handleLGAChange() {
+            const selectedLGA = elements.select.value;
+            const data = await loadLGAData(selectedLGA);
+            renderTable(data);
+        }
+
+        // ============================================
+        // Initialization
+        // ============================================
+        async function init() {
+            const initialLGA = elements.select.value;
+            const data = await loadLGAData(initialLGA);
+            renderTable(data);
+
+            // Event listeners
+            elements.select.addEventListener('change', handleLGAChange);
+            elements.triggerBtn.addEventListener('click', handleTriggerSelection);
+            elements.downloadBtn.addEventListener('click', handleDownloadSpreadsheet);
+
+            if (data.length > 0) {
+                updateStatus(`Found <strong>${data.length}</strong> applications for <strong>${initialLGA}</strong>. Use the ACTION dropdown to make approval decisions.`, 'info');
+            } else {
+                updateStatus('Select an LGA to review applications. Use the ACTION dropdown to make approval decisions.', 'info');
+            }
+        }
+
+        // Initialize the application
+        window.onload = init;
+    </script>
+</body>
+</html>
